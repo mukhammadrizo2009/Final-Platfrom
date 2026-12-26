@@ -68,7 +68,6 @@ function buildRoundRobin(count) {
       }
     }
     rounds.push(pairs);
-    // rotate all except first
     arr.splice(1, 0, arr.pop());
   }
   return rounds;
@@ -81,7 +80,6 @@ function addDays(baseDateStr, offset) {
 }
 
 function todayIso() {
-  // Use local system date in YYYY-MM-DD
   const now = new Date();
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, '0');
@@ -139,14 +137,12 @@ export async function seedIfEmpty() {
     return;
   }
 
-  console.log('[SEED] Seeding 4 groups, 19 teams, full schedule & initial demo results...');
+  console.log('[SEED] Seeding 4 groups, 19 teams & clean schedule (zero demo scores)...');
   const now = new Date().toISOString();
   const baseToday = todayIso();
 
-  // Insert groups & teams
   const groupIds = {};
   const teamIdsByGroup = {};
-  const teamNamesById = {};
 
   for (let gi = 0; gi < GROUP_DATA.length; gi++) {
     const g = GROUP_DATA[gi];
@@ -165,179 +161,17 @@ export async function seedIfEmpty() {
          VALUES ($1, $2, $3, $4, $5) RETURNING id`,
         [gid, t.name, t.short_name, t.color, ti + 1]
       );
-      const tid = Number(tRow.id);
-      teamIdsByGroup[g.code].push(tid);
-      teamNamesById[tid] = t.name;
+      teamIdsByGroup[g.code].push(Number(tRow.id));
     }
   }
 
-  // Generate complete round-robin schedule for all 4 groups
-  // We place finished early rounds before today, 1 live match today, and upcoming matches today & next days
-  const sampleResults = [
-    // dayOffset, time, groupCode, homeIdx, awayIdx, homeScore, awayScore, status, liveMinute, scorers
-    // Day -3
-    {
-      offset: -3, time: '14:00', g: 'A', h: 0, a: 1, hs: 3, as: 1, st: 'finished',
-      events: [
-        [0, 'Jahongir Alimov', 'goal', 6],
-        [0, 'Farrux Karimov', 'goal', 13],
-        [1, 'Sardor Rasulov', 'goal', 19],
-        [0, 'Jahongir Alimov', 'goal', 26],
-        [1, 'Bekzod Umarov', 'yellow_card', 22],
-      ],
-    },
-    {
-      offset: -3, time: '15:30', g: 'B', h: 0, a: 1, hs: 2, as: 2, st: 'finished',
-      events: [
-        [0, 'Doston Sharipov', 'goal', 4],
-        [1, 'Azizbek Saidov', 'goal', 11],
-        [1, 'Rustam Xolmatov', 'penalty', 20],
-        [0, 'Doston Sharipov', 'goal', 28],
-      ],
-    },
-    {
-      offset: -3, time: '17:00', g: 'C', h: 0, a: 1, hs: 4, as: 0, st: 'finished',
-      events: [
-        [0, 'Shohrux Qodirov', 'goal', 3],
-        [0, 'Shohrux Qodirov', 'goal', 10],
-        [0, 'Jasur Tursunov', 'goal', 18],
-        [0, 'Shohrux Qodirov', 'goal', 27],
-      ],
-    },
-    {
-      offset: -3, time: '18:30', g: 'D', h: 0, a: 1, hs: 2, as: 1, st: 'finished',
-      events: [
-        [0, 'Umidjon Ismoilov', 'goal', 7],
-        [1, 'Otabek Mirzayev', 'goal', 16],
-        [0, 'Sherzod Nabiyev', 'goal', 24],
-        [1, 'Dilshod To‘rayev', 'yellow_card', 28],
-      ],
-    },
-    // Day -2
-    {
-      offset: -2, time: '14:00', g: 'A', h: 2, a: 3, hs: 1, as: 2, st: 'finished',
-      events: [
-        [2, 'Kamoliddin Rahimov', 'goal', 9],
-        [3, 'Sanjar Mamatov', 'goal', 15],
-        [3, 'Behruz Abdullayev', 'goal', 25],
-      ],
-    },
-    {
-      offset: -2, time: '15:30', g: 'B', h: 2, a: 3, hs: 1, as: 0, st: 'finished',
-      events: [
-        [2, 'Ilhomjon Yusupov', 'goal', 21],
-        [3, 'Bobur Hamidov', 'yellow_card', 18],
-      ],
-    },
-    {
-      offset: -2, time: '17:00', g: 'C', h: 2, a: 3, hs: 2, as: 1, st: 'finished',
-      events: [
-        [2, 'Nodirbek Sobirov', 'goal', 5],
-        [3, 'Temur Ergashev', 'goal', 17],
-        [2, 'Nodirbek Sobirov', 'goal', 29],
-      ],
-    },
-    {
-      offset: -2, time: '18:30', g: 'D', h: 2, a: 3, hs: 3, as: 2, st: 'finished',
-      events: [
-        [2, 'Murodjon Hasanov', 'goal', 4],
-        [3, 'Islomjon Raxmonov', 'goal', 11],
-        [2, 'Murodjon Hasanov', 'goal', 19],
-        [3, 'Alisher Jo‘rayev', 'goal', 23],
-        [2, 'Firdavs Olimov', 'goal', 28],
-      ],
-    },
-    // Day -1
-    {
-      offset: -1, time: '14:00', g: 'A', h: 0, a: 4, hs: 2, as: 0, st: 'finished',
-      events: [
-        [0, 'Jahongir Alimov', 'goal', 8],
-        [0, 'Farrux Karimov', 'penalty', 24],
-      ],
-    },
-    {
-      offset: -1, time: '15:30', g: 'C', h: 0, a: 4, hs: 1, as: 1, st: 'finished',
-      events: [
-        [0, 'Shohrux Qodirov', 'goal', 12],
-        [4, 'Akmaljon Nazarov', 'goal', 25],
-      ],
-    },
-    {
-      offset: -1, time: '17:00', g: 'D', h: 0, a: 4, hs: 3, as: 0, st: 'finished',
-      events: [
-        [0, 'Umidjon Ismoilov', 'goal', 7],
-        [0, 'Umidjon Ismoilov', 'goal', 17],
-        [0, 'Sherzod Nabiyev', 'goal', 26],
-      ],
-    },
-    // Day 0 — 1 LIVE match right now (2x15 = 30 min match, currently 22')!
-    {
-      offset: 0, time: '15:00', g: 'A', h: 1, a: 2, hs: 2, as: 1, st: 'live', liveMinute: '22',
-      events: [
-        [1, 'Sardor Rasulov', 'goal', 5],
-        [2, 'Kamoliddin Rahimov', 'goal', 12],
-        [1, 'Bekzod Umarov', 'goal', 19],
-      ],
-    },
-  ];
-
-  // Track which pairs are already created
-  const usedPairs = new Set();
-  const pairKey = (g, a, b) => {
-    const [x, y] = a < b ? [a, b] : [b, a];
-    return `${g}:${x}:${y}`;
-  };
-
-  let sortOrder = 1;
-  for (const s of sampleResults) {
-    const gid = groupIds[s.g];
-    const hId = teamIdsByGroup[s.g][s.h];
-    const aId = teamIdsByGroup[s.g][s.a];
-    usedPairs.add(pairKey(s.g, s.h, s.a));
-
-    const mRow = await db.one(
-      `INSERT INTO matches
-       (stage, round_name, group_id, home_team_id, away_team_id, home_score, away_score,
-        status, live_minute, match_date, match_time, venue, sort_order, updated_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
-       RETURNING id`,
-      [
-        'group',
-        s.offset <= -2 ? '1-tur' : '2-tur',
-        gid,
-        hId,
-        aId,
-        s.hs,
-        s.as,
-        s.st,
-        s.liveMinute || '',
-        addDays(baseToday, s.offset),
-        s.time,
-        '48-maktab, Stadium',
-        sortOrder++,
-        now,
-      ]
-    );
-    const mid = Number(mRow.id);
-
-    for (const [teamIdx, playerName, eventType, minute] of s.events || []) {
-      await db.query(
-        `INSERT INTO match_events (match_id, team_id, player_name, event_type, minute, created_at)
-         VALUES ($1,$2,$3,$4,$5,$6)`,
-        [mid, teamIdsByGroup[s.g][teamIdx], playerName, eventType, minute, now]
-      );
-    }
-  }
-
-  // Fill remaining round-robin group matches as upcoming scheduled fixtures
-  const remaining = [];
+  // Generate clean round-robin group schedule (all matches scheduled with NULL scores)
+  const fixtures = [];
   for (const g of GROUP_DATA) {
     const rounds = buildRoundRobin(g.teams.length);
     rounds.forEach((pairs, rIdx) => {
       for (const [hi, ai] of pairs) {
-        if (usedPairs.has(pairKey(g.code, hi, ai))) continue;
-        usedPairs.add(pairKey(g.code, hi, ai));
-        remaining.push({
+        fixtures.push({
           g: g.code,
           roundNum: rIdx + 1,
           h: hi,
@@ -347,20 +181,18 @@ export async function seedIfEmpty() {
     });
   }
 
-  // Interleave groups so every day has variety
-  remaining.sort((a, b) => a.roundNum - b.roundNum || a.g.localeCompare(b.g));
+  // Interleave groups across matchdays for balanced daily schedule
+  fixtures.sort((a, b) => a.roundNum - b.roundNum || a.g.localeCompare(b.g));
 
-  const timeSlots = ['14:00', '15:30', '17:00', '18:30'];
-  remaining.forEach((item, idx) => {
-    // Put 2 remaining games later today (idx 0, 1), rest across upcoming days
-    const slotIdx = idx === 0 ? 2 : idx === 1 ? 3 : (idx - 2) % 4;
-    const dayOffset = idx < 2 ? 0 : 1 + Math.floor((idx - 2) / 4);
-    item.date = addDays(baseToday, dayOffset);
-    item.time = timeSlots[slotIdx];
+  const timeSlots = ['14:00', '15:00', '16:00', '17:00'];
+  let sortOrder = 1;
+  fixtures.forEach((item, idx) => {
+    item.date = addDays(baseToday, Math.floor(idx / 4));
+    item.time = timeSlots[idx % 4];
     item.roundLabel = `${item.roundNum}-tur`;
   });
 
-  for (const item of remaining) {
+  for (const item of fixtures) {
     await db.query(
       `INSERT INTO matches
        (stage, round_name, group_id, home_team_id, away_team_id, status, match_date, match_time, venue, sort_order, updated_at)
@@ -381,18 +213,18 @@ export async function seedIfEmpty() {
     );
   }
 
-  const maxDayOffset = remaining.length > 0 ? 1 + Math.floor((remaining.length - 2) / 4) : 5;
+  const maxDayOffset = fixtures.length > 0 ? Math.floor((fixtures.length - 1) / 4) : 5;
 
-  // Create playoff bracket structure (single elimination, top 2 per group)
+  // Empty playoff bracket slots (single elimination, top 2 per group)
   const playoffTemplates = [
     { stage: 'quarterfinal', round: 'Chorak final', slot: 'QF1', hp: 'A1', ap: 'B2', offset: maxDayOffset + 2, time: '14:00' },
-    { stage: 'quarterfinal', round: 'Chorak final', slot: 'QF2', hp: 'C1', ap: 'D2', offset: maxDayOffset + 2, time: '15:30' },
-    { stage: 'quarterfinal', round: 'Chorak final', slot: 'QF3', hp: 'B1', ap: 'A2', offset: maxDayOffset + 2, time: '17:00' },
-    { stage: 'quarterfinal', round: 'Chorak final', slot: 'QF4', hp: 'D1', ap: 'C2', offset: maxDayOffset + 2, time: '18:30' },
+    { stage: 'quarterfinal', round: 'Chorak final', slot: 'QF2', hp: 'C1', ap: 'D2', offset: maxDayOffset + 2, time: '15:00' },
+    { stage: 'quarterfinal', round: 'Chorak final', slot: 'QF3', hp: 'B1', ap: 'A2', offset: maxDayOffset + 2, time: '16:00' },
+    { stage: 'quarterfinal', round: 'Chorak final', slot: 'QF4', hp: 'D1', ap: 'C2', offset: maxDayOffset + 2, time: '17:00' },
     { stage: 'semifinal', round: 'Yarim final', slot: 'SF1', hp: 'QF1 g‘olibi', ap: 'QF2 g‘olibi', offset: maxDayOffset + 4, time: '15:00' },
-    { stage: 'semifinal', round: 'Yarim final', slot: 'SF2', hp: 'QF3 g‘olibi', ap: 'QF4 g‘olibi', offset: maxDayOffset + 4, time: '17:00' },
+    { stage: 'semifinal', round: 'Yarim final', slot: 'SF2', hp: 'QF3 g‘olibi', ap: 'QF4 g‘olibi', offset: maxDayOffset + 4, time: '16:30' },
     { stage: 'third_place', round: '3-o‘rin uchun', slot: 'TP', hp: 'SF1 mag‘lubi', ap: 'SF2 mag‘lubi', offset: maxDayOffset + 6, time: '15:00' },
-    { stage: 'final', round: 'Final', slot: 'FINAL', hp: 'SF1 g‘olibi', ap: 'SF2 g‘olibi', offset: maxDayOffset + 6, time: '17:30' },
+    { stage: 'final', round: 'Final', slot: 'FINAL', hp: 'SF1 g‘olibi', ap: 'SF2 g‘olibi', offset: maxDayOffset + 6, time: '16:30' },
   ];
 
   for (const p of playoffTemplates) {
@@ -416,5 +248,5 @@ export async function seedIfEmpty() {
     );
   }
 
-  console.log('[SEED] Completed: 4 groups, 19 teams, 36 group matches, 8 playoff slots.');
+  console.log(`[SEED] Clean production data ready: 4 groups, 19 teams, ${fixtures.length} scheduled matches, 8 playoff slots.`);
 }
