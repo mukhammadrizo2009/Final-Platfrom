@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: qishloq-futbol-turniri
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: qishloq-futbol-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_EMAIL
+        value: meliqulovich@gmail.com
+      - key: ADMIN_PASSWORD
+        sync: false
+
+databases:
+  - name: qishloq-futbol-db
+    plan: free
+    region: frankfurt
+    databaseName: qishloq_futbol
+    user: turnir_admin

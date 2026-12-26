@@ -1,0 +1,29 @@
+{
+  "name": "qishloq-futbol-turniri",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Qishloq futbol turniri uchun mobile-first web platforma (Node.js + Express + React + SQLite/PostgreSQL)",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "install:all": "npm install && npm --prefix client install",
+    "dev": "concurrently -k -n API,UI -c green,cyan \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:server": "node --watch server/index.js",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix client install --include=dev && npm --prefix client run build",
+    "start": "node server/index.js",
+    "seed": "node server/seed-cli.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "helmet": "^8.1.0",
+    "pg": "^8.16.0"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
