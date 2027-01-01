@@ -611,6 +611,18 @@ export default function AdminPage({ onPublicChange, notify }) {
     }
   };
 
+  const handleDeleteAllMatches = async () => {
+    if (!window.confirm('DIQQAT: Barcha o‘yinlar va gollar butunlay o‘chiriladi (guruhlar va jamoalar saqlanadi). Qayta o‘zingiz kiritmoqchimisiz?')) return;
+    try {
+      const res = await apiFetch('/api/admin/matches', { method: 'DELETE' });
+      notify(`${res.deleted ?? 0} ta o‘yin o‘chirildi — endi yangidan kiritishingiz mumkin`);
+      loadDashboard();
+      onPublicChange?.();
+    } catch (err) {
+      notify(err.message);
+    }
+  };
+
   if (!authChecked) {
     return (
       <div className="page-stack">
@@ -854,6 +866,11 @@ export default function AdminPage({ onPublicChange, notify }) {
             <button type="button" className="btn btn-secondary btn-sm" onClick={handleSyncPlayoff}>
               <GitBranch size={15} weight="duotone" /> Pley-offni yangilash
             </button>
+            {matches.length > 0 && (
+              <button type="button" className="btn btn-danger btn-sm" onClick={handleDeleteAllMatches}>
+                <Trash size={15} weight="duotone" /> Barchasini o‘chirish
+              </button>
+            )}
           </div>
 
           <div className="chip-row">

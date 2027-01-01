@@ -321,6 +321,18 @@ router.put('/matches/:id', async (req, res) => {
   }
 });
 
+// Delete ALL matches & events (groups, teams & settings preserved)
+router.delete('/matches', async (_req, res) => {
+  try {
+    await db.query('DELETE FROM match_events');
+    const info = await db.query('DELETE FROM matches');
+    res.json({ ok: true, deleted: info.rowCount ?? 0 });
+  } catch (err) {
+    console.error('[ADMIN DELETE /matches]', err);
+    res.status(500).json({ error: 'Barcha o‘yinlarni o‘chirishda xatolik' });
+  }
+});
+
 // Delete match
 router.delete('/matches/:id', async (req, res) => {
   try {
